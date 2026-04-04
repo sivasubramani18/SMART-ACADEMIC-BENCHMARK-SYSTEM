@@ -1,10 +1,11 @@
 import React, { useEffect, useMemo, useState } from "react";
+import { Binary, Code2, Sparkles, Trophy } from "lucide-react";
 import Topbar from "../../layout/Topbar";
 import Card from "../../Component/common/Card";
-import Loader from "../../Component/common/Loader";
-import EmptyState from "../../Component/common/EmptyState";
 import Table from "../../Component/common/Table";
+import Loader from "../../Component/common/Loader";
 import PSStatusPieChart from "../../Component/charts/PSStatusPieChart";
+import ComparisonBarChart from "../../Component/charts/ComparisonBarChart";
 import { api } from "../../api/client";
 
 export default function StudentPSAnalytics() {
@@ -13,80 +14,61 @@ export default function StudentPSAnalytics() {
   const [err, setErr] = useState("");
 
   useEffect(() => {
-    let mounted = true;
-    (async () => {
-      try {
-        const out = await api("/students/me");
-        if (!mounted) return;
-        setData(out);
-      } catch (e) {
-        if (!mounted) return;
-        setErr(e.message);
-      } finally {
-        if (mounted) setLoading(false);
-      }
-    })();
-
-    return () => {
-      mounted = false;
-    };
+    api("/students/me")
+      .then((out) => setData(out))
+      .catch((error) => setErr(error.message))
+      .finally(() => setLoading(false));
   }, []);
 
-  const pieData = useMemo(() => {
+  const statusData = useMemo(() => {
     const ps = data?.ps || [];
     return [
-      { name: "PASS", value: ps.filter((x) => x.status === "PASS").length },
-      { name: "FAIL", value: ps.filter((x) => x.status === "FAIL").length },
-      { name: "PENDING", value: ps.filter((x) => x.status === "PENDING").length },
+      { name: "PASS", value: ps.filter((row) => row.status === "PASS").length, color: "#1f9d73" },
+      { name: "FAIL", value: ps.filter((row) => row.status === "FAIL").length, color: "#c05656" },
+      { name: "PENDING", value: ps.filter((row) => row.status === "PENDING").length, color: "#d6a24d" },
     ];
   }, [data]);
 
+  const bySkill = useMemo(() => {
+    return (data?.ps || []).map((row) => ({ label: row.skill, value: row.points }));
+  }, [data]);
+
+  if (loading) return <Loader label="Loading skill matrix..." />;
+  if (err) return <div className="errorBox">{err}</div>;
+
   return (
     <div>
-      <Topbar
-        title="PS Analytics"
-        subtitle="Track your skill-wise PS performance and results"
-      />
+      <Topbar eyebrow="Skill matrix" title="Problem-solving and skill benchmarks" subtitle="Track how your technical outcomes are distributed and which skills deserve the next focused sprint." />
 
-      {loading ? <Loader /> : null}
-      {err ? <div className="errorBox">{err}</div> : null}
-      {!loading && !err && !data ? <EmptyState /> : null}
+      <div className="statsGrid compactGrid">
+        <div className="miniMetric"><span><Trophy size={14} /> Total PS points</span><b>{data.summary.totalPsPoints}</b></div>
+        <div className="miniMetric"><span><Code2 size={14} /> Records</span><b>{data.summary.psRecords}</b></div>
+        <div className="miniMetric"><span><Sparkles size={14} /> Pass rate</span><b>{data.summary.passRate}%</b></div>
+        <div className="miniMetric"><span><Binary size={14} /> Focus area</span><b>{data.student.focusArea}</b></div>
+      </div>
 
-      {!loading && !err && data ? (
-        <>
-          <div className="pageGrid">
-            <Card title="PS Status Split">
-              <PSStatusPieChart data={pieData} />
-            </Card>
+      <div className="twoColGrid">
+        <Card title="Outcome distribution" subtitle="Pass, fail, and pending mix">
+          <PSStatusPieChart data={statusData} />
+        </Card>
+        <Card title="Skill scores" subtitle="How each skill lane is currently performing">
+          <ComparisonBarChart data={bySkill} />
+        </Card>
+      </div>
 
-            <Card title="Quick PS Summary">
-              <ul className="insightList">
-                <li>Total points: <b>{data.summary.totalPsPoints}</b></li>
-                <li>Total records: <b>{data.summary.psRecords}</b></li>
-                <li>Best use: benchmark by skill and level</li>
-              </ul>
-            </Card>
-          </div>
-
-          <Card title="PS Records Table">
-            <Table
-              columns={[
-                { key: "skill", label: "Skill" },
-                { key: "level", label: "Level" },
-                { key: "points", label: "Points" },
-                { key: "attempts", label: "Attempts" },
-                { key: "status", label: "Status" },
-                {
-                  key: "date",
-                  label: "Date",
-                  render: (r) => String(r.date).slice(0, 10),
-                },
-              ]}
-              rows={data.ps || []}
-            />
-          </Card>
-        </>
-      ) : null}
+      <Card title="Skill record table" subtitle="Detailed problem-solving outcomes from the demo dataset">
+        <Table
+          columns={[
+            { key: "skill", label: "Skill" },
+            { key: "level", label: "Level" },
+            { key: "points", label: "Points" },
+            { key: "attempts", label: "Attempts" },
+            { key: "status", label: "Status" },
+            { key: "date", label: "Updated" , render: (row) => new Date(row.date).toLocaleDateString() },
+          ]}
+          rows={data.ps}
+        />
+      </Card>
     </div>
   );
 }

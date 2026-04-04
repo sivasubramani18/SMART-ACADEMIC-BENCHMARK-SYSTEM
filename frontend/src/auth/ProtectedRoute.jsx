@@ -8,7 +8,8 @@ export default function ProtectedRoute({ allowRoles, children }) {
   if (!isAuthed) return <Navigate to="/login" replace />;
 
   if (allowRoles && !allowRoles.includes(role)) {
-    return <Navigate to={role === "admin" ? "/admin" : "/student"} replace />;
+    const fallback = role === "admin" ? "/admin" : role === "faculty" ? "/faculty" : "/student";
+    return <Navigate to={fallback} replace />;
   }
 
   return children;

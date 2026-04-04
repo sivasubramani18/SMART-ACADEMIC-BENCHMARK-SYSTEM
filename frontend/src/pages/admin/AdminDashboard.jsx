@@ -1,145 +1,91 @@
 import React, { useEffect, useMemo, useState } from "react";
-import {
-  Users,
-  Trophy,
-  BarChart3,
-  Building2,
-  TrendingUp
-} from "lucide-react";
+import { ActivitySquare, ShieldAlert, Sparkles, Users } from "lucide-react";
 import Topbar from "../../layout/Topbar";
 import Card from "../../Component/common/Card";
 import StatCard from "../../Component/common/StatCard";
 import Loader from "../../Component/common/Loader";
-import DeptPieChart from "../../Component/charts/DeptPieChart";
 import ComparisonBarChart from "../../Component/charts/ComparisonBarChart";
+import DeptPieChart from "../../Component/charts/DeptPieChart";
 import { api } from "../../api/client";
-import { DEPTS } from "../../utils/constants";
 
 export default function AdminDashboard() {
   const [loading, setLoading] = useState(true);
-  const [topper, setTopper] = useState(null);
-  const [deptData, setDeptData] = useState([]);
+  const [data, setData] = useState(null);
   const [err, setErr] = useState("");
 
   useEffect(() => {
-    let mounted = true;
-
-    (async () => {
-      try {
-        const top = await api("/rankings/cgpa?order=top&limit=1");
-        const deptCalls = await Promise.all(
-          DEPTS.filter((d) => d !== "ALL").map(async (dept) => {
-            const out = await api(`/rankings/cgpa?dept=${dept}&order=top&limit=200`);
-            return {
-              dept,
-              count: out.data.length,
-              average:
-                out.data.length > 0
-                  ? Number(
-                      (
-                        out.data.reduce((sum, x) => sum + (Number(x.cgpa) || 0), 0) /
-                        out.data.length
-                      ).toFixed(2)
-                    )
-                  : 0,
-            };
-          })
-        );
-
-        if (!mounted) return;
-        setTopper(top.data?.[0] || null);
-        setDeptData(deptCalls);
-      } catch (e) {
-        if (!mounted) return;
-        setErr(e.message);
-      } finally {
-        if (mounted) setLoading(false);
-      }
-    })();
-
-    return () => {
-      mounted = false;
-    };
+    api("/admin/overview")
+      .then((out) => setData(out))
+      .catch((error) => setErr(error.message))
+      .finally(() => setLoading(false));
   }, []);
 
-  const totalStudents = useMemo(
-    () => deptData.reduce((sum, x) => sum + x.count, 0),
-    [deptData]
-  );
+  const chartData = useMemo(() => (data?.deptStats || []).map((item) => ({ label: item.dept, value: item.avgCgpa })), [data]);
+  const deptDistribution = useMemo(() => (data?.deptStats || []).map((item) => ({ dept: item.dept, count: item.studentCount })), [data]);
 
-  const avgDeptChart = deptData.map((x) => ({
-    label: x.dept,
-    value: x.average,
-  }));
-
-  // Find top performing department for insights
-  const topDept = useMemo(() => {
-    if (!deptData.length) return null;
-    return [...deptData].sort((a,b) => b.average - a.average)[0];
-  }, [deptData]);
+  if (loading) return <Loader label="Loading executive dashboard..." />;
+  if (err) return <div className="errorBox">{err}</div>;
 
   return (
-    <div className="animate-fade-in">
-      <Topbar
-        title="Admin Control Center"
-        subtitle="Overview of department distribution, topper insights, and university-wide analytics"
-      />
+    <div>
+      <Topbar eyebrow="Admin command center" title="Institution overview" subtitle="Monitor academic quality, benchmark intensity, and intervention priorities from one coordinated control surface." />
 
-      {loading ? <Loader /> : null}
-      {err ? <div className="errorBox mb-6">{err}</div> : null}
+      <div className="statsGrid">
+        <StatCard icon={Users} label="Students tracked" value={data.summary.totalStudents} hint="Seeded demo records" />
+        <StatCard icon={Sparkles} label="Overall average CGPA" value={data.summary.overallAvgCgpa} hint="Latest semester benchmark" />
+        <StatCard icon={ActivitySquare} label="Total PS points" value={data.summary.totalPsPoints} hint="Across all students" />
+        <StatCard icon={ShieldAlert} label="High-risk students" value={data.summary.highRiskCount} hint="Needs intervention soon" />
+      </div>
 
-      {!loading && !err && (
-        <>
-          <div className="statsGrid mb-6">
-            <StatCard icon={Users} label="Total Students" value={totalStudents} hint="Active records" trend={3.2} />
-            <StatCard icon={Trophy} label="University Topper" value={topper?.roll ?? "-"} hint={topper?.name ?? "No student data"} />
-            <StatCard icon={BarChart3} label="Highest CGPA" value={topper?.cgpa ?? "-"} hint={topper?.dept ?? "Department"} trend={0.5} />
-            <StatCard icon={Building2} label="Departments Active" value={deptData.length} hint="CSE/ECE/IT/MECH..." />
-          </div>
+      <div className="twoColGrid">
+        <Card title="Department quality index" subtitle="Average CGPA by department">
+          <ComparisonBarChart data={chartData} />
+        </Card>
+        <Card title="Department distribution" subtitle="Student spread across departments">
+          <DeptPieChart data={deptDistribution} />
+        </Card>
+      </div>
 
-          <div className="pageGrid mb-6">
-            <Card title="Average CGPA by Department" subtitle="Computed from current student progress rankings">
-              <div className="chartBox">
-                <ComparisonBarChart data={avgDeptChart} />
+      <div className="twoColGrid">
+        <Card title="Watchlist" subtitle="Students needing immediate review">
+          <div className="stackList">
+            {data.watchlist.map((item) => (
+              <div className="insightCard" key={item.roll}>
+                <strong>{item.name} ({item.roll})</strong>
+                <p>{item.dept} | CGPA {item.cgpa} | Attendance {item.attendance}% | Risk {item.riskLabel}</p>
               </div>
-            </Card>
-            
-            <div style={{ display: 'grid', gridTemplateRows: '1fr auto', gap: '24px' }}>
-              <Card title="Department Distribution" subtitle="Total student count by department spread">
-                <div className="chartBox">
-                  <DeptPieChart data={deptData} />
-                </div>
-              </Card>
+            ))}
+          </div>
+        </Card>
+        <Card title="Active interventions" subtitle="Open mentoring or remediation tasks">
+          <div className="stackList">
+            {data.interventions.map((item) => (
+              <div className="insightCard" key={item.id}>
+                <strong>{item.roll} | {item.status}</strong>
+                <p>{item.note}</p>
+                <span className="muted">Owner: {item.owner}</span>
+              </div>
+            ))}
+          </div>
+        </Card>
+      </div>
 
-              {topDept && (
-                <div className="card" style={{ background: 'var(--accent-gradient)', color: 'white', border: 'none', marginBottom: 0 }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
-                    <div style={{ padding: '16px', background: 'rgba(255,255,255,0.2)', borderRadius: '16px', backdropFilter: 'blur(10px)' }}>
-                      <TrendingUp size={32} />
-                    </div>
-                    <div>
-                      <div style={{ fontSize: '13px', textTransform: 'uppercase', letterSpacing: '1px', opacity: 0.8, marginBottom: '4px' }}>Top Performing Dept</div>
-                      <div style={{ fontSize: '24px', fontWeight: 'bold' }}>{topDept.dept}</div>
-                      <div style={{ fontSize: '14px', marginTop: '4px', opacity: 0.9 }}>Leading with an average CGPA of <b>{topDept.average}</b></div>
-                    </div>
-                  </div>
-                </div>
-              )}
+      <Card title="Announcements" subtitle="Institution-wide updates for demo testing">
+        <div className="stackList">
+          {data.announcements.map((item) => (
+            <div className="announcementRow" key={item.id}>
+              <div>
+                <strong>{item.title}</strong>
+                <p>{item.message}</p>
+              </div>
+              <div className="announcementMeta">
+                <span>{item.priority}</span>
+                <span>{new Date(item.date).toLocaleDateString()}</span>
+              </div>
             </div>
-          </div>
-          
-          <div className="card">
-            <div className="cardHeader">
-              <div className="cardTitle">System Tasks</div>
-            </div>
-            <div style={{ display: 'flex', gap: '16px', flexWrap: 'wrap' }}>
-              <button className="btnBase primaryBtn">Generate Universal Report</button>
-              <button className="btnBase ghostBtn">Export Rankings (CSV)</button>
-              <button className="btnBase dangerBtn">Clear Stale Records</button>
-            </div>
-          </div>
-        </>
-      )}
+          ))}
+        </div>
+      </Card>
     </div>
   );
 }

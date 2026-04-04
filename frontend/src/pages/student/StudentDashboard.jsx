@@ -1,16 +1,8 @@
 import React, { useEffect, useMemo, useState } from "react";
-import {
-  BookOpen,
-  Medal,
-  Sigma,
-  Trophy,
-  Activity,
-  CheckCircle2,
-  Clock,
-  Code2
-} from "lucide-react";
+import { Award, BookOpenCheck, BrainCircuit, Flag, Gauge, Sparkles, Target, TrendingUp } from "lucide-react";
 import Topbar from "../../layout/Topbar";
 import StatCard from "../../Component/common/StatCard";
+import Card from "../../Component/common/Card";
 import Loader from "../../Component/common/Loader";
 import AcademicBarChart from "../../Component/charts/AcademicBarChart";
 import PSStatusPieChart from "../../Component/charts/PSStatusPieChart";
@@ -20,262 +12,143 @@ export default function StudentDashboard() {
   const [loading, setLoading] = useState(true);
   const [meData, setMeData] = useState(null);
   const [benchData, setBenchData] = useState(null);
+  const [target, setTarget] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [message, setMessage] = useState("");
   const [err, setErr] = useState("");
 
   useEffect(() => {
-    let mounted = true;
-
-    (async () => {
-      try {
-        const me = await api("/students/me");
-        const bench = await api("/students/benchmark");
-        if (!mounted) return;
+    Promise.all([api("/students/me"), api("/students/benchmark")])
+      .then(([me, bench]) => {
         setMeData(me);
         setBenchData(bench);
-      } catch (e) {
-        if (!mounted) return;
-        setErr(e.message);
-      } finally {
-        if (mounted) setLoading(false);
-      }
-    })();
-
-    return () => {
-      mounted = false;
-    };
+        setTarget(String(me.student.targetCgpa || ""));
+      })
+      .catch((error) => setErr(error.message))
+      .finally(() => setLoading(false));
   }, []);
 
   const psStatusData = useMemo(() => {
     const ps = meData?.ps || [];
-    const pass = ps.filter((x) => x.status === "PASS").length;
-    const fail = ps.filter((x) => x.status === "FAIL").length;
-    const pending = ps.filter((x) => x.status === "PENDING").length;
-
     return [
-      { name: "PASS", value: pass, color: '#10b981' },
-      { name: "FAIL", value: fail, color: '#ef4444' },
-      { name: "PENDING", value: pending, color: '#f59e0b' },
+      { name: "PASS", value: ps.filter((row) => row.status === "PASS").length, color: "#1f9d73" },
+      { name: "FAIL", value: ps.filter((row) => row.status === "FAIL").length, color: "#c05656" },
+      { name: "PENDING", value: ps.filter((row) => row.status === "PENDING").length, color: "#d6a24d" },
     ];
   }, [meData]);
 
-  // Use real activity feed from backend
-  const activityFeed = useMemo(() => {
-    if (!meData?.activities) return [];
-    
-    return meData.activities.map((a, i) => {
-      let Icon = Activity;
-      if (a.type === "ACADEMIC") Icon = BookOpen;
-      if (a.type === "PS") Icon = Code2;
-      if (a.type === "SYSTEM") Icon = CheckCircle2;
+  const requiredSgpa = useMemo(() => {
+    if (!meData?.summary?.latestCgpa || !target) return null;
+    const latestSem = meData.summary.latestSem || 0;
+    const semsLeft = Math.max(0, 8 - latestSem);
+    if (!semsLeft) return null;
+    return Number((((Number(target) * 8) - (meData.summary.latestCgpa * latestSem)) / semsLeft).toFixed(2));
+  }, [meData, target]);
 
-      // naive time formatting for display
-      const date = new Date(a.createdAt);
-      const now = new Date();
-      const diffHours = Math.round((now - date) / (1000 * 60 * 60));
-      const timeStr = diffHours < 24 ? (diffHours <= 1 ? "Just now" : `${diffHours} hours ago`) : `${Math.round(diffHours / 24)} days ago`;
-
-      return {
-        id: a._id || i,
-        title: a.title,
-        desc: a.description,
-        icon: Icon,
-        time: timeStr
-      };
-    });
-  }, [meData]);
-
-  return (
-    <div className="animate-fade-in">
-      <Topbar
-        title="Student Dashboard"
-        subtitle={`Welcome back, ${meData?.student?.name || 'Student'}. Here's your academic and problem-solving overview.`}
-      />
-
-      {loading ? <Loader /> : null}
-      {err ? <div className="errorBox">{err}</div> : null}
-
-      {!loading && !err && meData ? (
-        <>
-          <div className="statsGrid">
-            <StatCard
-              icon={Sigma}
-              label="Latest CGPA"
-              value={meData.summary.latestCgpa}
-              hint={`Sem ${meData.summary.latestSem ?? "-"}`}
-              trend={1.2}
-            />
-            <StatCard
-              icon={BookOpen}
-              label="Average SGPA"
-              value={meData.summary.avgSgpa}
-              hint="Across available semesters"
-            />
-            <StatCard
-              icon={Trophy}
-              label="PS Points"
-              value={meData.summary.totalPsPoints}
-              hint={`${meData.summary.psRecords} records`}
-              trend={5.4}
-            />
-            <StatCard
-              icon={Medal}
-              label="Overall Rank"
-              value={
-                benchData?.my?.overallRank
-                  ? `${benchData.my.overallRank} / ${benchData.my.overallTotal}`
-                  : "-"
-              }
-              hint="Top 15% of your class"
-              trend={-2} // Means rank got better if lower number, mock it to look good
-            />
-          </div>
-
-          <div className="pageGrid asym mb-6">
-            <div className="card">
-              <div className="cardHeader">
-                <div className="cardTitle">
-                  <Activity className="mr-2 text-accent" />
-                  Academic Trend
-                </div>
-              </div>
-              <div className="cardSubtitle">Semester-wise SGPA and CGPA trajectory</div>
-              <div className="chartBox">
-                <AcademicBarChart data={meData.academics || []} />
-              </div>
-            </div>
-
-            <div className="card">
-              <div className="cardHeader">
-                <div className="cardTitle">Recent Activity</div>
-              </div>
-              <div className="activityList mt-4">
-                {activityFeed.map(act => {
-                  const Icon = act.icon;
-                  return (
-                    <div className="activityItem" key={act.id}>
-                      <div className="activityIcon">
-                        <Icon size={20} />
-                      </div>
-                      <div className="activityDetail">
-                        <h4>{act.title}</h4>
-                        <p>{act.desc}</p>
-                        <div className="activityTime">{act.time}</div>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-          </div>
-
-          <div className="pageGrid mb-6">
-             <div className="card">
-              <div className="cardHeader">
-                <div className="cardTitle">PS Status Distribution</div>
-              </div>
-              <div className="cardSubtitle">PASS / FAIL / PENDING Ratios</div>
-              <div className="chartBox" style={{ height: '300px', minHeight: '300px' }}>
-                <PSStatusPieChart data={psStatusData} />
-              </div>
-            </div>
-
-            <div className="card">
-              <div className="cardHeader">
-                <div className="cardTitle">Quick Insights</div>
-              </div>
-              <div className="cardSubtitle">Useful benchmark observations</div>
-              <ul className="insightList mt-4">
-                <li>Your department is <b>{meData.student.dept}</b>.</li>
-                <li>Latest CGPA is <b>{meData.summary.latestCgpa ?? "-"}</b>.</li>
-                <li>
-                  Department rank is{" "}
-                  <b style={{ color: 'var(--accent-primary)' }}>
-                    {benchData?.my?.deptRank ?? "-"} / {benchData?.my?.deptTotal ?? "-"}
-                  </b>.
-                </li>
-                <li>
-                  Department average CGPA is{" "}
-                  <b>{benchData?.department?.averageCgpa ?? "-"}</b>.
-                </li>
-              </ul>
-              <GoalPlanner 
-                currentCgpa={meData.summary.latestCgpa} 
-                currentSem={meData.summary.latestSem} 
-                initialTarget={meData.student.targetCgpa}
-              />
-            </div>
-          </div>
-        </>
-      ) : null}
-    </div>
-  );
-}
-
-function GoalPlanner({ currentCgpa, currentSem, initialTarget }) {
-  const [target, setTarget] = useState(initialTarget || "");
-  const [saving, setSaving] = useState(false);
-
-  const handleSave = async () => {
-    if (!target) return;
+  async function saveTarget() {
     setSaving(true);
+    setMessage("");
     try {
-      await api("/students/me/target", {
-        method: "PUT",
-        body: { targetCgpa: Number(target) }
-      });
-      alert("Goal saved successfully!");
-    } catch (err) {
-      alert("Failed to save goal: " + err.message);
+      const out = await api("/students/me/target", { method: "PUT", body: { targetCgpa: Number(target) } });
+      setMeData((current) => ({ ...current, student: out.student }));
+      setMessage("Target updated and stored in the local test dataset.");
+    } catch (error) {
+      setMessage(error.message);
     } finally {
       setSaving(false);
     }
-  };
-
-  const current = Number(currentCgpa) || 0;
-  const sem = Number(currentSem) || 0;
-  const t = Number(target) || 0;
-  
-  let requiredSgpa = null;
-  const totalSems = 8;
-  const semsLeft = totalSems - sem;
-
-  if (t > 0 && sem > 0 && semsLeft > 0) {
-    // Basic calculation assuming equal credits per sem
-    const required = ((t * totalSems) - (current * sem)) / semsLeft;
-    requiredSgpa = required.toFixed(2);
   }
 
+  if (loading) return <Loader label="Preparing your success workspace..." />;
+  if (err) return <div className="errorBox">{err}</div>;
+
   return (
-    <div style={{ marginTop: '24px', padding: '16px', borderRadius: '16px', background: 'rgba(59, 130, 246, 0.05)', border: '1px solid rgba(59, 130, 246, 0.1)' }}>
-      <div style={{ fontSize: '15px', fontWeight: 600, marginBottom: '12px' }}>🎯 Goal Planner</div>
-      <div style={{ display: 'flex', gap: '8px', marginBottom: '12px' }}>
-        <input 
-          type="number" 
-          step="0.1" 
-          min="0" 
-          max="10" 
-          className="input shortInput" 
-          placeholder="Target CGPA (e.g. 8.5)" 
-          value={target}
-          onChange={e => setTarget(e.target.value)}
-          style={{ width: '100%', flex: 1 }}
-        />
-        <button className="btnBase primaryBtn" onClick={handleSave} disabled={saving} style={{ padding: '8px 16px' }}>
-          {saving ? "..." : "Set Goal"}
-        </button>
-      </div>
-      
-      {requiredSgpa !== null && (
-        <div style={{ fontSize: '14px' }}>
-          {requiredSgpa > 10 ? (
-            <span style={{ color: '#ef4444' }}>Target is mathematically impossible! Required SGPA is &gt; 10.</span>
-          ) : requiredSgpa <= 0 ? (
-            <span style={{ color: '#10b981' }}>You have already achieved this goal!</span>
-          ) : (
-            <span>You need an average SGPA of <strong style={{ color: '#10b981', fontSize: '16px' }}>{requiredSgpa}</strong> in your next {semsLeft} semesters to hit your target.</span>
-          )}
+    <div>
+      <Topbar
+        eyebrow="Student success hub"
+        title={`Welcome back, ${meData.student.name}`}
+        subtitle="Monitor academic momentum, benchmark standing, and the next actions that will improve your readiness score."
+      />
+
+      <section className="heroPanel">
+        <div>
+          <div className="heroMetricLabel">Current benchmark pulse</div>
+          <div className="heroMetricValue">#{benchData?.my?.overallRank || "-"}</div>
+          <p className="heroMetricCopy">
+            You are placed {benchData?.my?.overallRank || "-"} out of {benchData?.my?.overallTotal || "-"} in the current overall CGPA benchmark.
+          </p>
         </div>
-      )}
+        <div className="heroHighlights">
+          <div className="heroPill"><Award size={16} /> {benchData?.department?.dept} rank #{benchData?.my?.deptRank || "-"}</div>
+          <div className="heroPill"><Target size={16} /> Readiness {meData.summary.readinessScore}</div>
+          <div className="heroPill"><Gauge size={16} /> Attendance {meData.summary.attendance}%</div>
+        </div>
+      </section>
+
+      <div className="statsGrid">
+        <StatCard icon={TrendingUp} label="Latest CGPA" value={meData.summary.latestCgpa} hint={`Semester ${meData.summary.latestSem}`} trend={Math.max(meData.summary.improvementDelta, 0)} />
+        <StatCard icon={BookOpenCheck} label="Average SGPA" value={meData.summary.avgSgpa} hint="Across recorded semesters" />
+        <StatCard icon={Sparkles} label="PS Points" value={meData.summary.totalPsPoints} hint={`${meData.summary.psRecords} skill records`} />
+        <StatCard icon={BrainCircuit} label="Readiness Score" value={meData.summary.readinessScore} hint="Composite academic + skills health" />
+      </div>
+
+      <div className="twoColGrid">
+        <Card title="Academic trajectory" subtitle="Semester-by-semester performance pattern">
+          <AcademicBarChart data={meData.academics} />
+        </Card>
+        <Card title="Skill status mix" subtitle="Where your current PS outcomes stand">
+          <PSStatusPieChart data={psStatusData} />
+        </Card>
+      </div>
+
+      <div className="twoColGrid">
+        <Card title="Action recommendations" subtitle="Generated from your current profile">
+          <div className="stackList">
+            {meData.recommendations.map((item) => (
+              <div key={item.title} className="insightCard">
+                <div className={`priorityDot priority-${item.priority}`}></div>
+                <div>
+                  <strong>{item.title}</strong>
+                  <p>{item.detail}</p>
+                </div>
+              </div>
+            ))}
+          </div>
+        </Card>
+
+        <Card title="Goal planner" subtitle="Estimate the average SGPA needed to hit your target CGPA">
+          <div className="plannerBox">
+            <div className="inputGroup">
+              <label>Target CGPA</label>
+              <input className="input" type="number" step="0.1" min="0" max="10" value={target} onChange={(e) => setTarget(e.target.value)} />
+            </div>
+            <button className="primaryBtn" onClick={saveTarget} disabled={saving}>{saving ? "Saving..." : "Save target"}</button>
+            {requiredSgpa !== null ? (
+              <div className="softPanel">
+                {requiredSgpa > 10
+                  ? "This target is currently unrealistic without revising the academic plan."
+                  : `You need an average SGPA of ${requiredSgpa} in the remaining semesters to hit this target.`}
+              </div>
+            ) : null}
+            {message ? <div className="muted">{message}</div> : null}
+          </div>
+        </Card>
+      </div>
+
+      <Card title="Recent activity" subtitle="Latest updates captured in the system">
+        <div className="activityFeed">
+          {meData.activities.map((activity) => (
+            <div className="activityRow" key={activity.id}>
+              <Flag size={16} />
+              <div>
+                <strong>{activity.title}</strong>
+                <p>{activity.description}</p>
+              </div>
+              <span>{new Date(activity.createdAt).toLocaleDateString()}</span>
+            </div>
+          ))}
+        </div>
+      </Card>
     </div>
   );
 }

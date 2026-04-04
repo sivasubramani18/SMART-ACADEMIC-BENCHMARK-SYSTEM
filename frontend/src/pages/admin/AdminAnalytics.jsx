@@ -1,195 +1,69 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import Topbar from "../../layout/Topbar";
 import Card from "../../Component/common/Card";
-import Tabs from "../../Component/common/Tabs";
-import Table from "../../Component/common/Table";
 import Loader from "../../Component/common/Loader";
-import EmptyState from "../../Component/common/EmptyState";
+import Table from "../../Component/common/Table";
 import ComparisonBarChart from "../../Component/charts/ComparisonBarChart";
 import { api } from "../../api/client";
-import { DEPTS } from "../../utils/constants";
-import { downloadCsv } from "../../utils/export";
 
 export default function AdminAnalytics() {
-  const [tab, setTab] = useState("CGPA");
-  const [rows, setRows] = useState([]);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [data, setData] = useState(null);
   const [err, setErr] = useState("");
 
-  const [dept, setDept] = useState("ALL");
-  const [order, setOrder] = useState("top");
-  const [limit, setLimit] = useState(10);
-  const [sem, setSem] = useState(4);
-  const [skill, setSkill] = useState("PYTHON");
-  const [level, setLevel] = useState(2);
+  useEffect(() => {
+    Promise.all([api("/admin/overview"), api("/admin/roster")])
+      .then(([overview, roster]) => setData({ overview, roster: roster.rows || [] }))
+      .catch((error) => setErr(error.message))
+      .finally(() => setLoading(false));
+  }, []);
 
-  async function fetchData() {
-    setErr("");
-    setLoading(true);
+  const readinessChart = useMemo(
+    () => (data?.overview?.watchlist || []).map((item) => ({ label: item.roll, value: item.readinessScore })),
+    [data]
+  );
 
-    try {
-      const d = dept === "ALL" ? "" : `&dept=${dept}`;
-
-      let out;
-      if (tab === "CGPA") {
-        out = await api(`/rankings/cgpa?order=${order}&limit=${limit}${d}`);
-      } else if (tab === "SGPA") {
-        out = await api(`/rankings/sgpa?sem=${sem}&order=${order}&limit=${limit}${d}`);
-      } else {
-        out = await api(`/rankings/ps?skill=${skill}&level=${level}&order=${order}&limit=${limit}${d}`);
-      }
-
-      setRows(out.data || []);
-    } catch (e) {
-      setErr(e.message);
-      setRows([]);
-    } finally {
-      setLoading(false);
-    }
-  }
-
-  const chartData = useMemo(() => {
-    return rows.slice(0, 5).map((r) => ({
-      label: r.roll,
-      value: r.cgpa ?? r.sgpa ?? r.points ?? 0,
-    }));
-  }, [rows]);
-
-  const columns = useMemo(() => {
-    if (tab === "CGPA") {
-      return [
-        { key: "roll", label: "Roll" },
-        { key: "name", label: "Name" },
-        { key: "dept", label: "Dept" },
-        { key: "cgpa", label: "CGPA" },
-      ];
-    }
-    if (tab === "SGPA") {
-      return [
-        { key: "roll", label: "Roll" },
-        { key: "name", label: "Name" },
-        { key: "dept", label: "Dept" },
-        { key: "sgpa", label: "SGPA" },
-      ];
-    }
-    return [
-      { key: "roll", label: "Roll" },
-      { key: "name", label: "Name" },
-      { key: "dept", label: "Dept" },
-      { key: "skill", label: "Skill" },
-      { key: "level", label: "Level" },
-      { key: "points", label: "Points" },
-      { key: "status", label: "Status" },
-    ];
-  }, [tab]);
+  if (loading) return <Loader label="Loading analytics studio..." />;
+  if (err) return <div className="errorBox">{err}</div>;
 
   return (
     <div>
-      <Topbar
-        title="Analytics & Rankings"
-        subtitle="Admin filtering console for performance analysis"
-      />
+      <Topbar eyebrow="Analytics studio" title="Cohort analytics and data inspection" subtitle="Cross-check department quality, readiness gaps, and roster detail from the same seeded backend." />
 
-      <Card
-        title="Filters"
-        subtitle="Choose a ranking type and set criteria"
-        right={
-          <button className="primaryBtn smallBtn" onClick={fetchData}>
-            Apply
-          </button>
-        }
-      >
-        <Tabs
-          tabs={[
-            { key: "CGPA", label: "CGPA" },
-            { key: "SGPA", label: "SGPA" },
-            { key: "PS", label: "PS" },
-          ]}
-          active={tab}
-          onChange={setTab}
-        />
-
-        <div className="filterRow">
-          <select className="input shortInput" value={dept} onChange={(e) => setDept(e.target.value)}>
-            {DEPTS.map((d) => (
-              <option key={d} value={d}>{d}</option>
-            ))}
-          </select>
-
-          <select className="input shortInput" value={order} onChange={(e) => setOrder(e.target.value)}>
-            <option value="top">Top</option>
-            <option value="bottom">Bottom</option>
-          </select>
-
-          <input
-            className="input shortInput"
-            value={limit}
-            onChange={(e) => setLimit(e.target.value)}
-            placeholder="Limit"
+      <div className="twoColGrid">
+        <Card title="Readiness pressure map" subtitle="Lower scores indicate higher attention needed">
+          <ComparisonBarChart data={readinessChart} />
+        </Card>
+        <Card title="Department summary grid" subtitle="Average quality indicators by department">
+          <Table
+            columns={[
+              { key: "dept", label: "Dept" },
+              { key: "studentCount", label: "Students" },
+              { key: "avgCgpa", label: "Avg CGPA" },
+              { key: "avgAttendance", label: "Avg Attendance" },
+              { key: "avgPsPoints", label: "Avg PS Points" },
+              { key: "riskCount", label: "Risk Count" },
+            ]}
+            rows={data.overview.deptStats}
           />
+        </Card>
+      </div>
 
-          {tab === "SGPA" && (
-            <input
-              className="input shortInput"
-              value={sem}
-              onChange={(e) => setSem(e.target.value)}
-              placeholder="Sem"
-            />
-          )}
-
-          {tab === "PS" && (
-            <>
-              <input
-                className="input shortInput"
-                value={skill}
-                onChange={(e) => setSkill(e.target.value.toUpperCase())}
-                placeholder="Skill"
-              />
-              <input
-                className="input shortInput"
-                value={level}
-                onChange={(e) => setLevel(e.target.value)}
-                placeholder="Level"
-              />
-            </>
-          )}
-        </div>
+      <Card title="Full roster analytics" subtitle="Detailed student records for audit and testing">
+        <Table
+          columns={[
+            { key: "roll", label: "Roll" },
+            { key: "name", label: "Name" },
+            { key: "dept", label: "Dept" },
+            { key: "mentor", label: "Mentor" },
+            { key: "latestCgpa", label: "Latest CGPA" },
+            { key: "attendance", label: "Attendance" },
+            { key: "placementTrack", label: "Placement Track" },
+            { key: "focusArea", label: "Focus Area" },
+          ]}
+          rows={data.roster}
+        />
       </Card>
-
-      {loading ? <Loader label="Fetching analytics..." /> : null}
-      {err ? <div className="errorBox">{err}</div> : null}
-
-      {!loading && !err && rows.length ? (
-        <>
-          <div className="pageGrid">
-            <Card title="Top 5 Chart" subtitle="Visual snapshot">
-              <ComparisonBarChart data={chartData} />
-            </Card>
-
-            <Card title="Quick Insight" subtitle="Interpreting current filter result">
-              <ul className="insightList">
-                <li>Showing <b>{rows.length}</b> records.</li>
-                <li>Current mode: <b>{tab}</b>.</li>
-                <li>Department filter: <b>{dept}</b>.</li>
-                <li>Order: <b>{order}</b>.</li>
-              </ul>
-            </Card>
-          </div>
-
-          <Card 
-            title="Filtered Results" 
-            right={
-              <button className="ghostBtn smallBtn" onClick={() => downloadCsv(rows, `export_${tab}_${dept}.csv`)}>
-                Export to CSV
-              </button>
-            }
-          >
-            <Table columns={columns} rows={rows} />
-          </Card>
-        </>
-      ) : null}
-
-      {!loading && !err && !rows.length ? <EmptyState /> : null}
     </div>
   );
 }

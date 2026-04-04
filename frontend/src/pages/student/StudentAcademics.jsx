@@ -1,9 +1,9 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
+import { BookText, CalendarRange, GraduationCap, TrendingUp } from "lucide-react";
 import Topbar from "../../layout/Topbar";
 import Card from "../../Component/common/Card";
-import Loader from "../../Component/common/Loader";
-import EmptyState from "../../Component/common/EmptyState";
 import Table from "../../Component/common/Table";
+import Loader from "../../Component/common/Loader";
 import AcademicBarChart from "../../Component/charts/AcademicBarChart";
 import { api } from "../../api/client";
 
@@ -13,55 +13,65 @@ export default function StudentAcademics() {
   const [err, setErr] = useState("");
 
   useEffect(() => {
-    let mounted = true;
-
-    (async () => {
-      try {
-        const out = await api("/students/me");
-        if (!mounted) return;
-        setData(out);
-      } catch (e) {
-        if (!mounted) return;
-        setErr(e.message);
-      } finally {
-        if (mounted) setLoading(false);
-      }
-    })();
-
-    return () => {
-      mounted = false;
-    };
+    api("/students/me")
+      .then((out) => setData(out))
+      .catch((error) => setErr(error.message))
+      .finally(() => setLoading(false));
   }, []);
+
+  const semesterHighlights = useMemo(
+    () =>
+      (data?.academics || []).map((item) => ({
+        sem: item.sem,
+        headline: `Semester ${item.sem}`,
+        detail: `SGPA ${item.sgpa} | CGPA ${item.cgpa} | Attendance ${item.attendance}%`,
+      })),
+    [data]
+  );
+
+  if (loading) return <Loader label="Loading academic trajectory..." />;
+  if (err) return <div className="errorBox">{err}</div>;
 
   return (
     <div>
-      <Topbar
-        title="Academic Analytics"
-        subtitle="Semester-wise academic report and chart view"
-      />
+      <Topbar eyebrow="Academic trend" title="Your academic progression" subtitle="Review semester performance, continuity, and the consistency signals that matter most for long-term growth." />
 
-      {loading ? <Loader /> : null}
-      {err ? <div className="errorBox">{err}</div> : null}
-      {!loading && !err && !data ? <EmptyState /> : null}
+      <div className="statsGrid compactGrid">
+        <div className="miniMetric"><span><TrendingUp size={14} /> Latest CGPA</span><b>{data.summary.latestCgpa}</b></div>
+        <div className="miniMetric"><span><GraduationCap size={14} /> Average SGPA</span><b>{data.summary.avgSgpa}</b></div>
+        <div className="miniMetric"><span><CalendarRange size={14} /> Recorded semesters</span><b>{data.summary.academicRecords}</b></div>
+        <div className="miniMetric"><span><BookText size={14} /> Attendance</span><b>{data.summary.attendance}%</b></div>
+      </div>
 
-      {!loading && !err && data ? (
-        <>
-          <Card title="Academic Performance Chart">
-            <AcademicBarChart data={data.academics || []} />
-          </Card>
+      <div className="twoColGrid">
+        <Card title="Academic curve" subtitle="SGPA and CGPA over time">
+          <AcademicBarChart data={data.academics} />
+        </Card>
+        <Card title="Semester checkpoints" subtitle="A narrative view of each recorded term">
+          <div className="stackList">
+            {semesterHighlights.map((item) => (
+              <div className="insightCard" key={item.sem}>
+                <strong>{item.headline}</strong>
+                <p>{item.detail}</p>
+              </div>
+            ))}
+          </div>
+        </Card>
+      </div>
 
-          <Card title="Semester Report" subtitle="SGPA / CGPA by semester">
-            <Table
-              columns={[
-                { key: "sem", label: "Semester" },
-                { key: "sgpa", label: "SGPA" },
-                { key: "cgpa", label: "CGPA" },
-              ]}
-              rows={data.academics || []}
-            />
-          </Card>
-        </>
-      ) : null}
+      <Card title="Semester report" subtitle="All academic records available in the seeded dataset">
+        <Table
+          columns={[
+            { key: "sem", label: "Semester" },
+            { key: "sgpa", label: "SGPA" },
+            { key: "cgpa", label: "CGPA" },
+            { key: "attendance", label: "Attendance" },
+            { key: "backlogs", label: "Backlogs" },
+            { key: "credits", label: "Credits" },
+          ]}
+          rows={data.academics}
+        />
+      </Card>
     </div>
   );
 }

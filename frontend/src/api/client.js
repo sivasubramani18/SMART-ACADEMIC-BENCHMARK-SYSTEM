@@ -1,12 +1,19 @@
-const BASE_URL = "http://localhost:5000";
+const BASE_URL = import.meta.env.VITE_API_URL || "http://localhost:5000";
 
 export function getToken() {
   return localStorage.getItem("token");
 }
 
+async function parseResponse(res) {
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error(data?.msg || `Request failed (${res.status})`);
+  }
+  return data;
+}
+
 export async function api(path, { method = "GET", body, headers = {} } = {}) {
   const token = getToken();
-
   const res = await fetch(`${BASE_URL}${path}`, {
     method,
     headers: {
@@ -17,13 +24,7 @@ export async function api(path, { method = "GET", body, headers = {} } = {}) {
     body: body ? JSON.stringify(body) : undefined,
   });
 
-  const data = await res.json().catch(() => ({}));
-
-  if (!res.ok) {
-    throw new Error(data?.msg || `Request failed (${res.status})`);
-  }
-
-  return data;
+  return parseResponse(res);
 }
 
 export async function apiUpload(path, file, fieldName = "file") {
@@ -39,11 +40,9 @@ export async function apiUpload(path, file, fieldName = "file") {
     body: fd,
   });
 
-  const data = await res.json().catch(() => ({}));
+  return parseResponse(res);
+}
 
-  if (!res.ok) {
-    throw new Error(data?.msg || `Upload failed (${res.status})`);
-  }
-
-  return data;
+export async function apiGet(path) {
+  return api(path);
 }

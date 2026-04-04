@@ -1,77 +1,61 @@
 import React from "react";
 import { NavLink } from "react-router-dom";
-import {
-  LayoutDashboard,
-  Trophy,
-  BarChart3,
-  GraduationCap,
-  Code2,
-  Upload,
-  Filter,
-} from "lucide-react";
+import { BarChart3, BellRing, BookOpenCheck, BriefcaseBusiness, Database, FileText, LayoutDashboard, LibraryBig, Shield, Sparkles, Trophy, UsersRound, ClipboardList } from "lucide-react";
 
 function LinkItem({ to, label, icon: Icon, onClick }) {
   return (
-    <NavLink
-      to={to}
-      onClick={onClick}
-      className={({ isActive }) => `sideLink ${isActive ? "sideLinkActive" : ""}`}
-    >
+    <NavLink to={to} onClick={onClick} className={({ isActive }) => `sideLink ${isActive ? "sideLinkActive" : ""}`}>
       <Icon size={18} />
       <span>{label}</span>
-      <div style={{ 
-        position: 'absolute', 
-        right: '12px', 
-        opacity: 0, 
-        transition: 'opacity 0.2s',
-        className: 'linkArrow'
-      }} className="linkArrow">→</div>
     </NavLink>
   );
 }
 
 export default function Sidebar({ role, mobileOpen, setMobileOpen }) {
+  const closeMenu = () => setMobileOpen(false);
+
   return (
-    <aside className="sidebar">
-      <div style={{ display: 'flex', alignItems: 'center', gap: '16px', marginBottom: '40px' }}>
-        <div className="brandLogo">S</div>
+    <aside className={`sidebar ${mobileOpen ? "sidebarOpen" : ""}`}>
+      <div className="brandBlock">
+        <div className="brandLogo">SB</div>
         <div>
           <div className="brandTitle">Smart Academic</div>
-          <div className="brandSub">{role?.toUpperCase()} PORTAL</div>
+          <div className="brandSub">Benchmark System</div>
         </div>
       </div>
 
-      <div className={`sidebarLinks ${mobileOpen ? 'open' : ''}`}>
-        <div style={{ fontSize: '12px', fontWeight: 600, color: 'rgba(255,255,255,0.4)', marginBottom: '8px', marginTop: '16px' }}>
-          MAIN MENU
-        </div>
+      <div className="sidebarSectionLabel">Workspace</div>
+      <div className="sidebarLinks">
         {role === "admin" ? (
           <>
-            <LinkItem to="/admin" label="Dashboard" icon={LayoutDashboard} onClick={() => setMobileOpen(false)} />
-            <LinkItem to="/admin/import" label="Import Center" icon={Upload} onClick={() => setMobileOpen(false)} />
-            <LinkItem to="/admin/analytics" label="Analytics" icon={Filter} onClick={() => setMobileOpen(false)} />
+            <LinkItem to="/admin" label="Executive Dashboard" icon={LayoutDashboard} onClick={closeMenu} />
+            <LinkItem to="/admin/analytics" label="Analytics Studio" icon={BarChart3} onClick={closeMenu} />
+            <LinkItem to="/admin/reports" label="Reports Center" icon={FileText} onClick={closeMenu} />
+            <LinkItem to="/admin/data-lab" label="Data Lab" icon={Database} onClick={closeMenu} />
           </>
         ) : role === "faculty" ? (
           <>
-            <LinkItem to="/faculty" label="Faculty Dashboard" icon={LayoutDashboard} onClick={() => setMobileOpen(false)} />
+            <LinkItem to="/faculty" label="Department Pulse" icon={UsersRound} onClick={closeMenu} />
+            <LinkItem to="/faculty/interventions" label="Interventions" icon={ClipboardList} onClick={closeMenu} />
           </>
         ) : (
           <>
-            <LinkItem to="/student" label="Dashboard" icon={LayoutDashboard} onClick={() => setMobileOpen(false)} />
-            <LinkItem to="/student/benchmark" label="Benchmark" icon={Trophy} onClick={() => setMobileOpen(false)} />
-            <LinkItem to="/student/leaderboard" label="Leaderboard" icon={BarChart3} onClick={() => setMobileOpen(false)} />
-            <LinkItem to="/student/academics" label="Academics" icon={GraduationCap} onClick={() => setMobileOpen(false)} />
-            <LinkItem to="/student/ps" label="PS Analytics" icon={Code2} onClick={() => setMobileOpen(false)} />
+            <LinkItem to="/student" label="Success Hub" icon={LayoutDashboard} onClick={closeMenu} />
+            <LinkItem to="/student/benchmark" label="Benchmark Lab" icon={Trophy} onClick={closeMenu} />
+            <LinkItem to="/student/academics" label="Academic Trend" icon={BookOpenCheck} onClick={closeMenu} />
+            <LinkItem to="/student/subjects" label="Subject Insights" icon={LibraryBig} onClick={closeMenu} />
+            <LinkItem to="/student/ps" label="Skill Matrix" icon={Sparkles} onClick={closeMenu} />
+            <LinkItem to="/student/career" label="Career Readiness" icon={BriefcaseBusiness} onClick={closeMenu} />
+            <LinkItem to="/student/support" label="Alerts and Support" icon={BellRing} onClick={closeMenu} />
+            <LinkItem to="/student/leaderboard" label="Leaderboard" icon={Shield} onClick={closeMenu} />
           </>
         )}
       </div>
 
-      <div style={{ marginTop: 'auto', padding: '16px', background: 'rgba(255,255,255,0.03)', borderRadius: '16px', border: '1px solid rgba(255,255,255,0.05)' }}>
-        <div style={{ fontSize: '12px', color: 'rgba(255,255,255,0.5)', marginBottom: '4px' }}>System Status</div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '13px', color: '#10b981', fontWeight: 500 }}>
-          <div style={{ width: '8px', height: '8px', borderRadius: '50%', background: '#10b981', boxShadow: '0 0 10px #10b981' }}></div>
-          All services operational
-        </div>
+      <div className="sidebarStatusCard">
+        <div className="sidebarSectionLabel">System state</div>
+        <strong>Seeded demo data active</strong>
+        <p>Ready for testing across student, faculty, and admin workflows.</p>
       </div>
     </aside>
   );
