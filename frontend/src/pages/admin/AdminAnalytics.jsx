@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import Topbar from "../../layout/Topbar";
 import Card from "../../Component/common/Card";
 import Loader from "../../Component/common/Loader";
+import EmptyState from "../../Component/common/EmptyState";
 import Table from "../../Component/common/Table";
 import ComparisonBarChart from "../../Component/charts/ComparisonBarChart";
 import { api } from "../../api/client";
@@ -28,11 +29,11 @@ export default function AdminAnalytics() {
 
   return (
     <div>
-      <Topbar eyebrow="Analytics studio" title="Cohort analytics and data inspection" subtitle="Cross-check department quality, readiness gaps, and roster detail from the same seeded backend." />
+      <Topbar eyebrow="Analytics studio" title="Cohort analytics and data inspection" subtitle="Cross-check department quality, readiness gaps, and roster detail directly from MongoDB." />
 
       <div className="twoColGrid">
         <Card title="Readiness pressure map" subtitle="Lower scores indicate higher attention needed">
-          <ComparisonBarChart data={readinessChart} />
+          {readinessChart.length ? <ComparisonBarChart data={readinessChart} /> : <EmptyState title="No readiness chart yet" subtitle="Academic and PS records are needed to generate readiness pressure data." />}
         </Card>
         <Card title="Department summary grid" subtitle="Average quality indicators by department">
           <Table

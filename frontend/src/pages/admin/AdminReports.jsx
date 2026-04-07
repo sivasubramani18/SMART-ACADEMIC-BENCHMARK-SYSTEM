@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import Topbar from "../../layout/Topbar";
 import Card from "../../Component/common/Card";
 import Loader from "../../Component/common/Loader";
+import EmptyState from "../../Component/common/EmptyState";
 import Table from "../../Component/common/Table";
 import ComparisonBarChart from "../../Component/charts/ComparisonBarChart";
 import { api } from "../../api/client";
@@ -28,11 +29,11 @@ export default function AdminReports() {
 
   return (
     <div>
-      <Topbar eyebrow="Reports center" title="Academic benchmark reporting" subtitle="A management view for institutional reporting, quality review, and intervention planning based on the current demo dataset." />
+      <Topbar eyebrow="Reports center" title="Academic benchmark reporting" subtitle="A management view for institutional reporting, quality review, and intervention planning based on MongoDB records." />
 
       <div className="twoColGrid">
         <Card title="Department risk count" subtitle="Students below expected academic stability by department">
-          <ComparisonBarChart data={riskChart} />
+          {riskChart.length ? <ComparisonBarChart data={riskChart} /> : <EmptyState title="No risk chart yet" subtitle="Upload academic and attendance data to generate department risk reporting." />}
         </Card>
         <Card title="Report snapshot" subtitle="Useful summary lines for review meetings">
           <div className="stackList">

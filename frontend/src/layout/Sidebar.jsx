@@ -54,8 +54,8 @@ export default function Sidebar({ role, mobileOpen, setMobileOpen }) {
 
       <div className="sidebarStatusCard">
         <div className="sidebarSectionLabel">System state</div>
-        <strong>Seeded demo data active</strong>
-        <p>Ready for testing across student, faculty, and admin workflows.</p>
+        <strong>MongoDB storage active</strong>
+        <p>Admin uploads and academic records now come from the database collections.</p>
       </div>
     </aside>
   );

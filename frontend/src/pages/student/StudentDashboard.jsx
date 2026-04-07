@@ -4,6 +4,7 @@ import Topbar from "../../layout/Topbar";
 import StatCard from "../../Component/common/StatCard";
 import Card from "../../Component/common/Card";
 import Loader from "../../Component/common/Loader";
+import EmptyState from "../../Component/common/EmptyState";
 import AcademicBarChart from "../../Component/charts/AcademicBarChart";
 import PSStatusPieChart from "../../Component/charts/PSStatusPieChart";
 import { api } from "../../api/client";
@@ -51,7 +52,7 @@ export default function StudentDashboard() {
     try {
       const out = await api("/students/me/target", { method: "PUT", body: { targetCgpa: Number(target) } });
       setMeData((current) => ({ ...current, student: out.student }));
-      setMessage("Target updated and stored in the local test dataset.");
+      setMessage("Target updated in MongoDB.");
     } catch (error) {
       setMessage(error.message);
     } finally {
@@ -94,26 +95,30 @@ export default function StudentDashboard() {
 
       <div className="twoColGrid">
         <Card title="Academic trajectory" subtitle="Semester-by-semester performance pattern">
-          <AcademicBarChart data={meData.academics} />
+          {meData.academics.length ? <AcademicBarChart data={meData.academics} /> : <EmptyState title="No academic records yet" subtitle="Upload semester academic details from the admin panel to see this chart." />}
         </Card>
         <Card title="Skill status mix" subtitle="Where your current PS outcomes stand">
-          <PSStatusPieChart data={psStatusData} />
+          {meData.ps.length ? <PSStatusPieChart data={psStatusData} /> : <EmptyState title="No PS records yet" subtitle="This chart appears after PS skill results are uploaded for your profile." />}
         </Card>
       </div>
 
       <div className="twoColGrid">
         <Card title="Action recommendations" subtitle="Generated from your current profile">
-          <div className="stackList">
-            {meData.recommendations.map((item) => (
-              <div key={item.title} className="insightCard">
-                <div className={`priorityDot priority-${item.priority}`}></div>
-                <div>
-                  <strong>{item.title}</strong>
-                  <p>{item.detail}</p>
+          {meData.recommendations.length ? (
+            <div className="stackList">
+              {meData.recommendations.map((item) => (
+                <div key={item.title} className="insightCard">
+                  <div className={`priorityDot priority-${item.priority}`}></div>
+                  <div>
+                    <strong>{item.title}</strong>
+                    <p>{item.detail}</p>
+                  </div>
                 </div>
-              </div>
-            ))}
-          </div>
+              ))}
+            </div>
+          ) : (
+            <EmptyState title="No recommendations right now" subtitle="Recommendations will appear when academics, attendance, or PS scores need follow-up." />
+          )}
         </Card>
 
         <Card title="Goal planner" subtitle="Estimate the average SGPA needed to hit your target CGPA">
@@ -136,18 +141,22 @@ export default function StudentDashboard() {
       </div>
 
       <Card title="Recent activity" subtitle="Latest updates captured in the system">
-        <div className="activityFeed">
-          {meData.activities.map((activity) => (
-            <div className="activityRow" key={activity.id}>
-              <Flag size={16} />
-              <div>
-                <strong>{activity.title}</strong>
-                <p>{activity.description}</p>
+        {meData.activities.length ? (
+          <div className="activityFeed">
+            {meData.activities.map((activity) => (
+              <div className="activityRow" key={activity.id}>
+                <Flag size={16} />
+                <div>
+                  <strong>{activity.title}</strong>
+                  <p>{activity.description}</p>
+                </div>
+                <span>{new Date(activity.createdAt).toLocaleDateString()}</span>
               </div>
-              <span>{new Date(activity.createdAt).toLocaleDateString()}</span>
-            </div>
-          ))}
-        </div>
+            ))}
+          </div>
+        ) : (
+          <EmptyState title="No activity yet" subtitle="Activity entries appear when admins or faculty add records or interventions." />
+        )}
       </Card>
     </div>
   );

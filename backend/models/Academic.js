@@ -6,6 +6,7 @@ const academicSchema = new mongoose.Schema(
     sem: { type: Number, required: true, index: true },
     sgpa: { type: Number, default: null },
     cgpa: { type: Number, default: null },
+    attendance: { type: Number, default: null },
   },
   { timestamps: true }
 );

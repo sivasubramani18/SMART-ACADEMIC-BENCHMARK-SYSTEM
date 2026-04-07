@@ -3,6 +3,7 @@ import Topbar from "../../layout/Topbar";
 import Card from "../../Component/common/Card";
 import Tabs from "../../Component/common/Tabs";
 import Loader from "../../Component/common/Loader";
+import EmptyState from "../../Component/common/EmptyState";
 import Table from "../../Component/common/Table";
 import ComparisonBarChart from "../../Component/charts/ComparisonBarChart";
 import { api } from "../../api/client";
@@ -58,7 +59,7 @@ export default function StudentBenchmark() {
 
       <Card
         title="Benchmark controls"
-        subtitle="Tune the comparison dimension and refresh the live seeded data"
+        subtitle="Tune the comparison dimension and refresh the live MongoDB data"
         right={<button className="primaryBtn" onClick={() => loadData()}>Refresh view</button>}
       >
         <Tabs tabs={BENCHMARK_TABS.map((item) => ({ key: item, label: item }))} active={tab} onChange={setTab} />
@@ -90,7 +91,7 @@ export default function StudentBenchmark() {
 
           <div className="twoColGrid">
             <Card title="Performance spread" subtitle="You versus averages and toppers">
-              <ComparisonBarChart data={chartData} />
+              {chartData.some((item) => item.value > 0) ? <ComparisonBarChart data={chartData} /> : <EmptyState title="No benchmark chart yet" subtitle="This chart appears when benchmark records exist for the selected filter." />}
             </Card>
             <Card title="Interpretation" subtitle="Quick reading of the current benchmark view">
               <div className="stackList">
@@ -110,7 +111,7 @@ export default function StudentBenchmark() {
             </Card>
           </div>
         </>
-      ) : null}
+      ) : !loading ? <EmptyState title="No benchmark data" subtitle="Upload academic or PS records to generate benchmark comparisons." /> : null}
     </div>
   );
 }

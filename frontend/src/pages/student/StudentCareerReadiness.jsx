@@ -3,6 +3,7 @@ import { BriefcaseBusiness, Gauge, Target, UserRoundCheck } from "lucide-react";
 import Topbar from "../../layout/Topbar";
 import Card from "../../Component/common/Card";
 import Loader from "../../Component/common/Loader";
+import EmptyState from "../../Component/common/EmptyState";
 import ComparisonBarChart from "../../Component/charts/ComparisonBarChart";
 import { api } from "../../api/client";
 
@@ -59,7 +60,7 @@ export default function StudentCareerReadiness() {
           </div>
         </Card>
         <Card title="Readiness factors" subtitle="Normalized components used in the current readiness view">
-          <ComparisonBarChart data={chartData} />
+          {chartData.some((item) => item.value > 0) ? <ComparisonBarChart data={chartData} /> : <EmptyState title="No readiness factors yet" subtitle="Attendance, academics, and PS scores are needed to build this view." />}
         </Card>
       </div>
     </div>

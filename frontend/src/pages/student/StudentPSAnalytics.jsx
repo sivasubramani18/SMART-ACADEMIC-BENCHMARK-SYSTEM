@@ -4,6 +4,7 @@ import Topbar from "../../layout/Topbar";
 import Card from "../../Component/common/Card";
 import Table from "../../Component/common/Table";
 import Loader from "../../Component/common/Loader";
+import EmptyState from "../../Component/common/EmptyState";
 import PSStatusPieChart from "../../Component/charts/PSStatusPieChart";
 import ComparisonBarChart from "../../Component/charts/ComparisonBarChart";
 import { api } from "../../api/client";
@@ -49,14 +50,14 @@ export default function StudentPSAnalytics() {
 
       <div className="twoColGrid">
         <Card title="Outcome distribution" subtitle="Pass, fail, and pending mix">
-          <PSStatusPieChart data={statusData} />
+          {data.ps.length ? <PSStatusPieChart data={statusData} /> : <EmptyState title="No PS outcomes yet" subtitle="Upload PS skill data from the admin workspace to populate this chart." />}
         </Card>
         <Card title="Skill scores" subtitle="How each skill lane is currently performing">
-          <ComparisonBarChart data={bySkill} />
+          {bySkill.length ? <ComparisonBarChart data={bySkill} /> : <EmptyState title="No skill scores yet" subtitle="This panel appears when PS records exist for the student." />}
         </Card>
       </div>
 
-      <Card title="Skill record table" subtitle="Detailed problem-solving outcomes from the demo dataset">
+      <Card title="Skill record table" subtitle="Detailed problem-solving outcomes from MongoDB">
         <Table
           columns={[
             { key: "skill", label: "Skill" },

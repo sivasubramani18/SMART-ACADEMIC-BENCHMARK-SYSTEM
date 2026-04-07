@@ -5,6 +5,7 @@ import Card from "../../Component/common/Card";
 import Tabs from "../../Component/common/Tabs";
 import Table from "../../Component/common/Table";
 import Loader from "../../Component/common/Loader";
+import EmptyState from "../../Component/common/EmptyState";
 import { api } from "../../api/client";
 import { BENCHMARK_TABS, DEPTS, SKILLS } from "../../utils/constants";
 
@@ -78,7 +79,7 @@ export default function StudentLeaderboard() {
         <Card title="Ranking results" subtitle={`Showing ${rows.length} records`}>
           <Table columns={columns} rows={rows} />
         </Card>
-      ) : null}
+      ) : !loading ? <EmptyState title="No ranking results" subtitle="Run the leaderboard after academic or PS data is available for the selected filter." /> : null}
     </div>
   );
 }

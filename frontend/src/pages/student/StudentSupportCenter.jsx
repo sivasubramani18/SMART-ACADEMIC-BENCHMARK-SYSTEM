@@ -3,6 +3,7 @@ import { BellRing, ClipboardList, Info } from "lucide-react";
 import Topbar from "../../layout/Topbar";
 import Card from "../../Component/common/Card";
 import Loader from "../../Component/common/Loader";
+import EmptyState from "../../Component/common/EmptyState";
 import { api } from "../../api/client";
 
 export default function StudentSupportCenter() {
@@ -26,20 +27,24 @@ export default function StudentSupportCenter() {
 
       <div className="twoColGrid">
         <Card title="Announcements" subtitle="System and institution updates relevant to students">
-          <div className="stackList">
-            {data.announcements.map((item) => (
-              <div className="announcementRow" key={item.id}>
-                <div>
-                  <strong>{item.title}</strong>
-                  <p>{item.message}</p>
+          {data.announcements.length ? (
+            <div className="stackList">
+              {data.announcements.map((item) => (
+                <div className="announcementRow" key={item.id}>
+                  <div>
+                    <strong>{item.title}</strong>
+                    <p>{item.message}</p>
+                  </div>
+                  <div className="announcementMeta">
+                    <span>{item.priority}</span>
+                    <span>{new Date(item.date).toLocaleDateString()}</span>
+                  </div>
                 </div>
-                <div className="announcementMeta">
-                  <span>{item.priority}</span>
-                  <span>{new Date(item.date).toLocaleDateString()}</span>
-                </div>
-              </div>
-            ))}
-          </div>
+              ))}
+            </div>
+          ) : (
+            <EmptyState title="No announcements" subtitle="Admins have not published any student announcements yet." />
+          )}
         </Card>
 
         <Card title="Your interventions" subtitle="Faculty or system actions currently tied to your profile">
@@ -67,17 +72,21 @@ export default function StudentSupportCenter() {
       </div>
 
       <Card title="Recommended next actions" subtitle="Actions generated from your current academic and skill profile">
-        <div className="stackList">
-          {data.recommendations.map((item) => (
-            <div className="insightCard" key={item.title}>
-              <BellRing size={16} />
-              <div>
-                <strong>{item.title}</strong>
-                <p>{item.detail}</p>
+        {data.recommendations.length ? (
+          <div className="stackList">
+            {data.recommendations.map((item) => (
+              <div className="insightCard" key={item.title}>
+                <BellRing size={16} />
+                <div>
+                  <strong>{item.title}</strong>
+                  <p>{item.detail}</p>
+                </div>
               </div>
-            </div>
-          ))}
-        </div>
+            ))}
+          </div>
+        ) : (
+          <EmptyState title="No recommended actions" subtitle="This area stays empty until your academic or PS records suggest a next step." />
+        )}
       </Card>
     </div>
   );

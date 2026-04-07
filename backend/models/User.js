@@ -8,6 +8,7 @@ const userSchema = new mongoose.Schema(
     role: { type: String, required: true, enum: ["admin", "faculty", "student"], index: true },
     roll: { type: String, default: null }, // only student
     dept: { type: String, default: null },
+    phone: { type: String, default: "" },
   },
   { timestamps: true }
 );

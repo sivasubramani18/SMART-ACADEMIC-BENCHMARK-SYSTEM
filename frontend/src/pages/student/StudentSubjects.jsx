@@ -3,6 +3,7 @@ import { BookMarked, FlaskConical, GraduationCap, TriangleAlert } from "lucide-r
 import Topbar from "../../layout/Topbar";
 import Card from "../../Component/common/Card";
 import Loader from "../../Component/common/Loader";
+import EmptyState from "../../Component/common/EmptyState";
 import Table from "../../Component/common/Table";
 import ComparisonBarChart from "../../Component/charts/ComparisonBarChart";
 import { api } from "../../api/client";
@@ -42,15 +43,19 @@ export default function StudentSubjects() {
 
       <div className="twoColGrid">
         <Card title="Average by subject" subtitle="Overall subject consistency across recorded semesters">
-          <Table
-            columns={[
-              { key: "subjectName", label: "Subject" },
-              { key: "category", label: "Category" },
-              { key: "credits", label: "Credits" },
-              { key: "averageMark", label: "Average Mark" },
-            ]}
-            rows={data.analytics.subjectAverages}
-          />
+          {data.analytics.subjectAverages.length ? (
+            <Table
+              columns={[
+                { key: "subjectName", label: "Subject" },
+                { key: "category", label: "Category" },
+                { key: "credits", label: "Credits" },
+                { key: "averageMark", label: "Average Mark" },
+              ]}
+              rows={data.analytics.subjectAverages}
+            />
+          ) : (
+            <EmptyState title="No subject averages yet" subtitle="Upload subject marks to build subject-level analytics." />
+          )}
         </Card>
         <Card title="Semester subject marks" subtitle="Review one semester in detail">
           <div className="plannerBox">
@@ -58,7 +63,7 @@ export default function StudentSubjects() {
               <label>Select semester</label>
               <input className="input" value={sem} onChange={(e) => setSem(e.target.value)} />
             </div>
-            <ComparisonBarChart data={chartData} />
+            {chartData.length ? <ComparisonBarChart data={chartData} /> : <EmptyState title="No semester marks yet" subtitle="There are no subject marks for the selected semester." />}
           </div>
         </Card>
       </div>

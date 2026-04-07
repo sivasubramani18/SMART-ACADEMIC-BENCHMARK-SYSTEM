@@ -5,7 +5,8 @@ import authRoutes from "./routes/auth.routes.js";
 import rankingRoutes from "./routes/ranking.routes.js";
 import studentRoutes from "./routes/student.routes.js";
 import adminRoutes from "./routes/import.route.js";
-import { getStoreFilePath, readStore, seedStore } from "./lib/store.js";
+import { connectDb } from "./lib/db.js";
+import { ensureBootstrapData } from "./lib/bootstrap.js";
 
 dotenv.config();
 
@@ -15,12 +16,6 @@ const allowedOrigins = (process.env.CORS_ORIGIN || "")
   .split(",")
   .map((origin) => origin.trim())
   .filter(Boolean);
-
-try {
-  readStore();
-} catch {
-  seedStore();
-}
 
 app.use(
   cors({
@@ -36,12 +31,11 @@ app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
 app.get("/", (req, res) => {
-  res.json({ ok: true, name: "Smart Academic Benchmark System API", dataFile: getStoreFilePath() });
+  res.json({ ok: true, name: "Smart Academic Benchmark System API", storage: "mongodb" });
 });
 
 app.get("/health", (req, res) => {
-  const store = readStore();
-  res.json({ ok: true, students: store.students.length, academics: store.academics.length, psResults: store.psResults.length });
+  res.json({ ok: true, storage: "mongodb", ready: true });
 });
 
 app.use("/auth", authRoutes);
@@ -49,6 +43,15 @@ app.use("/rankings", rankingRoutes);
 app.use("/students", studentRoutes);
 app.use("/admin", adminRoutes);
 
-app.listen(port, () => {
-  console.log(`Smart Academic Benchmark System API running on http://localhost:${port}`);
+async function start() {
+  await connectDb();
+  await ensureBootstrapData();
+  app.listen(port, () => {
+    console.log(`Smart Academic Benchmark System API running on http://localhost:${port}`);
+  });
+}
+
+start().catch((error) => {
+  console.error("Unable to start server", error);
+  process.exit(1);
 });

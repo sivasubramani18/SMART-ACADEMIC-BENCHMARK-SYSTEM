@@ -4,6 +4,7 @@ import Topbar from "../../layout/Topbar";
 import Card from "../../Component/common/Card";
 import Table from "../../Component/common/Table";
 import Loader from "../../Component/common/Loader";
+import EmptyState from "../../Component/common/EmptyState";
 import AcademicBarChart from "../../Component/charts/AcademicBarChart";
 import { api } from "../../api/client";
 
@@ -45,29 +46,31 @@ export default function StudentAcademics() {
 
       <div className="twoColGrid">
         <Card title="Academic curve" subtitle="SGPA and CGPA over time">
-          <AcademicBarChart data={data.academics} />
+          {data.academics.length ? <AcademicBarChart data={data.academics} /> : <EmptyState title="No academic records yet" subtitle="Upload semester academic details from admin to populate this chart." />}
         </Card>
         <Card title="Semester checkpoints" subtitle="A narrative view of each recorded term">
-          <div className="stackList">
-            {semesterHighlights.map((item) => (
-              <div className="insightCard" key={item.sem}>
-                <strong>{item.headline}</strong>
-                <p>{item.detail}</p>
-              </div>
-            ))}
-          </div>
+          {semesterHighlights.length ? (
+            <div className="stackList">
+              {semesterHighlights.map((item) => (
+                <div className="insightCard" key={item.sem}>
+                  <strong>{item.headline}</strong>
+                  <p>{item.detail}</p>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <EmptyState title="No semester checkpoints" subtitle="This area stays empty until academic data is uploaded for the student." />
+          )}
         </Card>
       </div>
 
-      <Card title="Semester report" subtitle="All academic records available in the seeded dataset">
+      <Card title="Semester report" subtitle="All academic records available in MongoDB">
         <Table
           columns={[
             { key: "sem", label: "Semester" },
             { key: "sgpa", label: "SGPA" },
             { key: "cgpa", label: "CGPA" },
             { key: "attendance", label: "Attendance" },
-            { key: "backlogs", label: "Backlogs" },
-            { key: "credits", label: "Credits" },
           ]}
           rows={data.academics}
         />

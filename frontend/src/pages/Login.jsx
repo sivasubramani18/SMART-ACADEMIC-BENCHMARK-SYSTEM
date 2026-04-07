@@ -61,8 +61,8 @@ export default function Login() {
         <form className="loginCard" onSubmit={handleSubmit}>
           <div>
             <div className="eyebrow">Sign in</div>
-            <h2>Use the seeded demo workspace</h2>
-            <p className="muted">The system now starts with clean dummy data so every feature can be tested immediately.</p>
+            <h2>Use the benchmark workspace</h2>
+            <p className="muted">Sign in with MongoDB-backed admin, faculty, or student accounts.</p>
           </div>
 
           {err ? <div className="errorBox">{err}</div> : null}
